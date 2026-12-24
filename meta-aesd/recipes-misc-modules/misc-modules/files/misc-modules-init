@@ -1,0 +1,30 @@
+#!/bin/sh
+
+case "$1" in
+    start)
+        echo "Loading misc-modules (hello, faulty, etc.)"
+        # Load hello module (required)
+        insmod /lib/modules/$(uname -r)/extra/hello.ko
+        
+        # Load faulty module (creates /dev/faulty)
+        insmod /lib/modules/$(uname -r)/extra/faulty.ko
+        major=$(awk '$2=="faulty" {print $1}' /proc/devices)
+        if [ ! -z "$major" ]; then
+            rm -f /dev/faulty
+            mknod /dev/faulty c $major 0
+            chmod 666 /dev/faulty
+        fi
+        ;;
+    stop)
+        echo "Unloading misc-modules"
+        rmmod faulty 2>/dev/null || true
+        rmmod hello 2>/dev/null || true
+        rm -f /dev/faulty
+        ;;
+    *)
+        echo "Usage: $0 {start|stop}"
+        exit 1
+        ;;
+esac
+
+exit 0

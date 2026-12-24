@@ -1,0 +1,39 @@
+#!/bin/sh
+
+case "$1" in
+    start)
+        echo "Loading scull module"
+        insmod /lib/modules/$(uname -r)/extra/scull.ko
+        
+        # Create device nodes
+        major=$(awk '$2=="scull" {print $1}' /proc/devices)
+        if [ ! -z "$major" ]; then
+            rm -f /dev/scull[0-3]
+            mknod /dev/scull0 c $major 0
+            mknod /dev/scull1 c $major 1
+            mknod /dev/scull2 c $major 2
+            mknod /dev/scull3 c $major 3
+            ln -sf scull0 /dev/scull
+            chmod 666 /dev/scull[0-3]
+            
+            rm -f /dev/scullpipe[0-3]
+            mknod /dev/scullpipe0 c $major 4
+            mknod /dev/scullpipe1 c $major 5
+            mknod /dev/scullpipe2 c $major 6
+            mknod /dev/scullpipe3 c $major 7
+            ln -sf scullpipe0 /dev/scullpipe
+            chmod 666 /dev/scullpipe[0-3]
+        fi
+        ;;
+    stop)
+        echo "Unloading scull module"
+        rmmod scull
+        rm -f /dev/scull* /dev/scullpipe*
+        ;;
+    *)
+        echo "Usage: $0 {start|stop}"
+        exit 1
+        ;;
+esac
+
+exit 0
